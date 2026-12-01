@@ -1,6 +1,6 @@
 """AceBet FastAPI application composition and lifespan management."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -137,7 +137,7 @@ def load_prediction_assets(
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Load serving assets at startup and release all app-owned state on exit."""
     settings = get_settings()
     configure_logging(settings)
