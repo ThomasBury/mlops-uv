@@ -30,7 +30,7 @@ htmlcov/
 .venv
 /site
 .mypy_cache/
-
+MONETIZATION.md
 # Local agent tools and application log
 /.agents/
 /.kilo/
