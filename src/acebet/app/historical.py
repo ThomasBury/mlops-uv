@@ -1,6 +1,6 @@
 """Serve the frozen tutorial forecast through FastAPI and Uvicorn."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from functools import partial
 import os
@@ -50,7 +50,7 @@ FORECAST_PROBABILITY = Histogram(
 
 def create_app() -> FastAPI:
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         settings = ObservabilitySettings()
         configure_logging(settings)
         try:
