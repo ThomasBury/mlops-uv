@@ -103,7 +103,7 @@ Tasks (the file inventory is in [Appendix A](#appendix-a-legacy-inventory)):
 6. **justfile:**
    - `coverage`: its 100% branch gate names four legacy files (`justfile:46`). Gate `app/historical.py` instead; it's at 97%, with line 102 not covered. Add `historical_forecast.py` when milestone D rewrites it.
    - `review`: run the course checks only.
-   - `docker-smoke`: build the `historical-forecast` image from the M5 prerequisite archive, as `course/m5.md:246-254` does. Keep the non-root and `/app`-contents checks. Probe `/healthz`, `/readyz` and the F01 forecast.
+   - `docker-smoke`: build the `historical-forecast` image from the M5 prerequisite archive, as `course/m5.md:246-254` does. Keep the non-root check. The `/app`-contents check (`justfile:383`) expects only `.venv`, but this image adds `forecast` (`Dockerfile:54`), so expect both. Probe `/healthz`, `/readyz` and the F01 forecast.
 7. **Dockerfile:**
    - Remove the legacy `HEALTHCHECK` and `CMD` from `runtime` (lines 44–47).
    - Delete the `release` alias (line 61), so that `historical-forecast` is the last stage.
@@ -248,10 +248,10 @@ Tasks:
 Tasks:
 
 1. **Two-part gate,** with its rules declared in advance (decision 6):
-   - *Minimum bar:* the candidate beats Elo on the holdout. Today's `promotion_check` does this.
+   - *Minimum bar:* the candidate beats Elo on fixtures after its own training cutoff: C's holdout for the first model, and the incumbent check's fixtures for each later candidate. Today's `promotion_check` makes this comparison.
    - *Incumbent check:* candidate and champion are scored on the same fixtures, all after both training cutoffs.
    - *Alternative, shadow traffic:* the champion answers, and the candidate scores the same requests. They're compared once the outcomes mature.
-2. **Bind the approval** to the candidate version, the champion version, the hash of the fixture set and the rule. `promote` re-reads the alias and refuses if the champion changed after the review.
+2. **Bind the approval** to the candidate version, the champion version, the hash of the fixture set and the rule. `promote` holds a lock from re-reading the alias to moving it, and refuses if the champion changed after the review. Without the lock, two promotions approved against the same champion could both pass the check.
 3. **Isolate synthetic rehearsals:** they write to their own registry and mark their approvals as synthetic. Promoting one into the course registry fails.
 4. **Save a reference profile** with the model: quantiles of z and of the probability, the surface mix and the cold-start rate. Use the bins of the existing Prometheus histograms.
 5. **Extend `quality_report`** to cover the categories below:
@@ -274,7 +274,7 @@ Tasks:
 **Done when:**
 - Tests show three refusals:
   - a candidate that beats Elo but loses to the champion is rejected;
-  - a champion change between review and promotion invalidates the approval;
+  - a champion change between review and promotion invalidates the approval, so of two promotions approved against the same champion, only the first succeeds;
   - a synthetic approval can't promote in the course registry.
 - Every row of the table comes from a named metric or report field, and a test covers it.
 - The replay report computes every category, so the lesson can show drift without degradation from real output.
@@ -344,8 +344,8 @@ Tasks:
 **Done when** (the thresholds are proposals):
 - The fresh-clone job passes.
 - Every pilot learner completes setup without help.
-- At least two of three learners answer each lesson's check questions correctly. Otherwise, revise the lesson and test it again.
-- At least two of three learners pass the capstone checker.
+- At least two learners answer each lesson's check questions correctly (both, in a pilot of two). Otherwise, revise the lesson and test it again.
+- At least two learners pass the capstone checker (both, in a pilot of two).
 - The release is tagged, and its README's first command works.
 
 ## 5. Separate review: Docker, packaging and CI/CD
