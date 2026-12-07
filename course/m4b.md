@@ -6,8 +6,6 @@ Trial 11 in [M4a](m4a.md) tells you which `C` scored best. A colleague has the r
 
 Continue in the same Bash shell at the repository root, with `results`, `m4`, and the `python4` array from M4a.
 
-If you are following the versioned checkpoints, run `git switch --detach course-v1-m4b` in your clean course checkout before training.
-
 ```bash
 bundle="$m4/bundle"
 "${python4[@]}" -m acebet.train.historical_evaluation train "$results" "$bundle"

@@ -2,7 +2,7 @@
 
 At noon, what could we have known about two players before their match? Start with a hand calculation. Rebuild a named 2021 tennis dataset, train a probability model, compare it with Elo on later fixtures, and serve the same forecast offline, over HTTP and in a container. Use delayed results to investigate quality and decide whether to release the candidate.
 
-[Start the course](course/README.md) for the milestone index, practice checkpoints, and ready-to-use prerequisites for the serving and registry labs.
+[Start the course](course/README.md) for the milestone index and ready-to-use prerequisites for the serving and registry labs.
 
 The first lesson needs only a pencil. Use a fresh checkout for the practical work.
 
