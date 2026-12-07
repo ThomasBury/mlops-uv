@@ -532,7 +532,7 @@ Measured on 2026-12-06 and 2026-12-07, on a clean clone of `a3c598f` with Python
 
 | Item | Value |
 |---|---|
-| Test suite | 474 passed in 850 s; ruff and ty clean |
+| Test suite: `tests` and the two `course/test_*.py` files | 474 passed in 850 s, 469 of them in `tests`, the set `just coverage` runs; ruff and ty clean |
 | Course tests plus `test_settings.py` | 114 passed in 159 s; 90% branch coverage over the course modules |
 | Code size | 3,281 legacy-only source lines, 1,891 course-only, 1,483 shared |
 | Gate robustness | Cluster-robust t interval with 8 df: [+0.00040, +0.00639]†. The candidate is worse than Elo in 7 of 9 weeks† |

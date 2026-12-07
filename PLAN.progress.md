@@ -4,25 +4,26 @@ Execution record for [PLAN.md](PLAN.md). The plan holds the approved requirement
 
 ## A — Outline and decisions
 
-Status: blocked: the independent review hasn't run (see review rounds)
+Status: in-progress: the independent review runs on the pull request
 Risk: low (set by the maintainer, 2026-12-07)
 Depends on: none
 PR unit: A
 
 - **Base SHA / branch:** `main` at `a3c598f`; branch `docs/plan-milestone-a`. The first commit, `8c81700`, adds the approved plan; the milestone's work follows it.
 - **Acceptance tests:** none; the low tier doesn't freeze acceptance tests.
-- **Host and reviewer:** Claude Opus 5.5 hosts, at the session's max effort (the tier needs only the default). Codex reviews read-only, at medium effort.
+- **Host and reviewer:** Claude Opus 5.5 hosts, at the session's max effort (the tier needs only the default). Reviewers: the Codex CLI, read-only at medium effort (round 1); Codex on GitHub and CodeRabbit (round 2).
 - **Decisions settled (plan section 7):**
   - Decision 1 was answered from the source page on 2026-12-07: one CSV per season, 2021–2026, under CC BY 4.0. The 2022 file has the same 19 columns, and the course's selection gives 2,220 rows in 39 non-empty weeks.
   - The maintainer chose the defaults for decision 2 (launch on 2022-01-01 with ratings from 2021; 2022 as the holdout) and decision 3 (no penalty).
 - **Checks run (command → exit code):**
   - Base `a3c598f`:
     - `just lint` → 0; `just format-check` → 0; `just typecheck` → 0.
-    - `just coverage` → 0: 469 passed in 332 s; 91.58% total; 100% on the four gated files.
+    - `just coverage` → 0: 469 passed in 332 s; 91.58% total; 100% on the four gated files. It runs `tests` only; Appendix B.2's 474 adds the five tests in `course/test_m8_replay.py` and `course/test_m9_registry.py` (counts confirmed with `pytest --collect-only`).
   - Head `7729d7f`, the same four checks:
     - all four → 0;
     - coverage: 469 passed in 389 s, with the same totals.
-    - The branch changes only Markdown files, and its diff adds no skips, xfails, `noqa`, `type: ignore` or relaxed thresholds.
+    - The branch changes only Markdown files, and its diff adds no skips, xfails, `noqa`, `type: ignore` or relaxed thresholds. No test reads the edited lessons or READMEs.
+    - Later commits change only this file and one row of Appendix B.2.
   - Fresh clone of the GitHub repository, then the branch fetched without tags:
     - The course README's clone block → 0. The clone has no `course-v1-*` tags.
     - M0, all three blocks:
@@ -40,12 +41,13 @@ PR unit: A
     - `git tag -l 'course-v1-*'` is empty after `git tag -d`.
 - **Pre-existing failures:** none.
 - **Review rounds:**
-  - Round 1, at `7729d7f`: Codex 0.174.0 (`codex exec -s read-only -c model_reasoning_effort=medium`) exited 1 after 27 s without reviewing. Its log says "You've hit your usage limit … try again at Dec 10th, 2026 9:50 AM."
-  - No review has run, and no paid credits were used.
-- **Findings and dispositions:** none yet; the review hasn't run.
+  - Round 1, at `7729d7f`: Codex 0.174.0 (`codex exec -s read-only -c model_reasoning_effort=medium`) exited 1 after 27 s without reviewing. Its log says "You've hit your usage limit … try again at Dec 10th, 2026 9:50 AM." No paid credits were used.
+  - Round 2: the maintainer ran `/oss-pr` on 2026-12-07, which authorizes the push and the pull request. The review moves to the pull request: Codex on GitHub (`@codex review` with the head SHA) and CodeRabbit.
+- **Findings and dispositions:** none yet.
 - **Deviations for the maintainer to approve:**
   - The root `README.md` no longer promises "practice checkpoints". It's outside the files milestone A lists, but the phrase advertised the deleted tags.
   - The outline adds one requirement to milestone C: the preparation report counts exclusions by reason, because L1 quotes the breakdown. Appendix B.1 now marks that breakdown †, since it came from a review script.
+  - Appendix B.2 now names the test set behind its count of 474. No requirement changes.
 - **Course tags:**
   - The 14 tags are backed up in `../mlops-uv-course-v1-tags.bundle`, next to the clone: 9,950,758 bytes, SHA-256 `ba870c5b895aaf01360350b1e82cfb5668a8ecb719d58e385775467abad0cae6`.
   - Restore them with `git fetch ../mlops-uv-course-v1-tags.bundle 'refs/tags/course-v1-*:refs/tags/course-v1-*'`.
@@ -55,9 +57,5 @@ PR unit: A
   - Nothing yet stops a lesson from citing a ref that doesn't exist. Milestone G's fresh-clone job will.
   - M4b and M4c lost only sentences, so their commands weren't rerun.
 - **Environment note:** the user quota on `/tmp` was full, so the checks ran with `TMPDIR` under `~/.cache`.
-- **Commits / PR:** `8c81700`, `7ef1383`, `2cba6da` and this record. The PR isn't opened: that needs the maintainer.
-- **Next action:** the maintainer chooses one:
-  - rerun the Codex review after 2026-12-10 09:50, with the same brief and base `8c81700`;
-  - or approve a review by a fresh, read-only Claude session, recorded here as a same-provider review.
-
-  Then adjudicate the findings, and the maintainer reviews the PR.
+- **Commits / PR:** `8c81700`, `7ef1383`, `2cba6da` and the commits of this record, in a pull request from `docs/plan-milestone-a` to `main`. No version bump: release 0.5.0 ships once A and B are both merged (plan, section 3).
+- **Next action:** adjudicate the Codex and CodeRabbit findings and record them here. Once CI passes on the pull request's head, the maintainer reviews and merges.
