@@ -172,7 +172,7 @@ Tasks:
    - the rating-gap SD;
    - the share of matches with a player who has few previous matches.
 7. **Freeze the protocol** in a merged commit: scenario, windows, ladder, selection rule, gate, metric and bootstrap settings. Then score the holdout once:
-   - *With 2022 data (decision 1):* add a pinned 2022 extract from the same source, with attribution. 2021 warms up the ratings and is used for development; 2022 is the holdout. Aim for at least 20 non-empty weeks, and report a cluster-robust t interval next to the bootstrap.
+   - *With 2022 data (decision 1):* add a pinned 2022 extract from the same source, with attribution. The preparation report counts each extract's exclusions by reason (section 6, L1). 2021 warms up the ratings and is used for development; 2022 is the holdout. Aim for at least 20 non-empty weeks, and report a cluster-robust t interval next to the bootstrap.
    - *Without it:* score the 2021 final period, and label every quoted result "retrospective: this period informed the redesign".
 8. **Delete the old pipeline:** intercept, offsets, scaler and Optuna search. The lessons may quote its results as history; tag `v0.5.0` reproduces them.
 9. **Rebuild** the prerequisite archives, and update the tests.
@@ -366,20 +366,22 @@ These stay in the main course. This review decides what they should teach. Run i
 
 ## 6. Lesson outline
 
-| Lesson | The learner can… | AceBet example | Decision framework | Replaces |
+Each lesson has one objective, one decision framework and three check questions. Learners answer the questions from AceBet's code and outputs, so the questions define what the code must demonstrate. Where the evidence doesn't exist yet, the milestone that builds it is named in brackets.
+
+| Lesson | Objective: the learner can… | AceBet example | Decision framework | Replaces |
 |---|---|---|---|---|
 | L1 Prediction contract | define the decision, prediction time, target, population and baseline; work in a locked environment | F01; the 235 excluded rows, 165 of them unfinished scores, read as void bets; `acebet-replay` | probability or class; which baseline | M0 (its wheel moves to L7) |
 | L2 Data contracts and lineage | rebuild a dataset from a pinned source and prove it's the same | normalization in `historical_results.py`, content hash, a conflicting record | where to validate; snapshot or versioned table | M1 |
 | L3 Point-in-time features | build features only from what was available at prediction time | `results_as_of`, `ratings_as_of`, rating snapshots; log loss 0.674 with point-in-time features, 0.589 with leaky ones | precompute or compute on request; handling corrections | M2 |
 | L4 Credible evaluation | design an evaluation that matches the deployment scenario | scenario table, temporal folds, label maturity, warm-up, symmetry test | the scenario table in milestone C | M3 |
 | L5 Model selection and tracking | choose between models by paired differences and a rule fixed in advance | the ladder, the C grid, MLflow runs | grid or Bayesian search; when a gain is noise | M4a, M4b |
-| L6 Holdout judgment | freeze a candidate, open the holdout once and report honest uncertainty | the gate against Elo; how the 2021 period was spent | superiority or non-inferiority; few independent blocks | M4c |
+| L6 Holdout judgment | freeze a candidate, open the holdout once and report honest uncertainty | the gate against Elo on the 2022 holdout; how the 2021 final period was spent | superiority or non-inferiority; few independent blocks | M4c |
 | L7 Artifacts, packaging and registry | trace, verify and trust a released model | model metadata, golden predictions, `champion` alias; wheel against registry | integrity, compatibility, behaviour, provenance, trust | M4b's recovery, M9a, M0's wheel |
 | L8 Serving | serve fresh forecasts online without blocking | `app/historical.py`, snapshot loading, the image | batch or online; `def` or `async def`; threads or processes | M5 |
 | L9 Observability | diagnose a slow or failing request from logs, metrics and traces | request IDs, Prometheus metrics, traces | what to log, count and trace | M6, first half |
 | L10 Model monitoring | tell drift from degradation when labels arrive late | `quality_report`, reference profile, replay clock | which signal triggers which action | M6, second half; M8 |
 | L11 Automation and safe release | automate candidate review and replace a champion safely | `forecast-candidate`, the two-part gate, shadow scoring, rollback, the two pipelines | when to retrain; shadow, canary or blue-green | M7, M9a, M9b |
-| L12 Transfer | apply the same contracts to a new problem | parcel delays at booking | — | M10 |
+| L12 Transfer | apply the same contracts to a new problem | parcel delays at booking | what carries over (cutoff rule, label maturity, paired comparison) and what the problem changes (prediction time, label delay, baseline) | M10 |
 
 These tools are named last, one or two per lesson:
 - data and features: uv, Pandera, DVC, `pandas.merge_asof`, Feast;
@@ -387,13 +389,75 @@ These tools are named last, one or two per lesson:
 - serving and operations: FastAPI, Uvicorn, Docker, Prometheus, OpenTelemetry;
 - monitoring and release: Evidently, NannyML, GitHub Actions, Argo Rollouts.
 
+### Check questions
+
+**L1 Prediction contract**
+1. At noon on 10 June 2030, a reader asks for F01 as (P02, P01). What does the program return, what may it use, and which test fails if it answers in the wrong order? *Evidence:* `probability_for_first_player` and `tests/test_forecast.py`.
+2. The archive excludes 235 of its 2,091 rows, 165 of them unfinished. Read as bets, what are those rows? Which population do the scores then describe, and which baselines must every model beat on it? *Evidence:* the exclusion count in the preparation report and its breakdown by reason (C); prevalence and Elo scored on the fixtures of every model.
+3. A colleague gets a different log loss from the same commit. Which file pins the environment, which command refuses to run when it disagrees with `pyproject.toml`, and what does a wheel install leave unpinned? *Evidence:* `uv.lock`, `uv run --locked` and the wheel's dependency ranges.
+
+**L2 Data contracts and lineage**
+1. Two builds of the 2021 extract give Parquet files with different bytes. How do you show that they hold the same history, and which digest changes if one score changes? *Evidence:* the source and content digests in the preparation report.
+2. Match 369751 appears twice with different scores. Should the build keep the first copy, keep the last one or stop? What would each choice do to a rebuild from the same rows in another order? *Evidence:* the conflicting-duplicate error and its test.
+3. The provider regenerates its files every night. What do you pin and record so that another reader can rebuild the 2021 and 2022 histories, and when would a versioned table serve better than a pinned snapshot? *Evidence:* the pinned extracts, with source, licence and digests in the Parquet metadata (2022: C).
+
+**L3 Point-in-time features**
+1. Berrettini won on 7 January and plays again on 9 January. Under the two-day availability rule and the prior-day cutoff, does the 9 January forecast use that win? What if results arrived after one day? *Evidence:* `available_at`, `prior_day_cutoff` and `results_as_of`.
+2. A correction to F01's prior result arrives at 12:30, after the noon cutoff. Which version does the noon forecast use, and which do later forecasts use? How do you prove that a precomputed snapshot excludes the correction? *Evidence:* corrections in `results_as_of`; the snapshot test (D).
+3. Leaky ratings lower mean log loss from 0.674 to 0.589 on the same 1,487 fixtures. Why can't you use the better score, and which check would have caught the leak? *Evidence:* the leaky and point-in-time replays; `mature_indices`; the shuffled split's count of training labels after the cutoff.
+
+**L4 Credible evaluation**
+1. The service launches on 1 January 2022 with ratings from 2021 (decision 2). Which matches develop the model, which judge it, and why can't the 2021 final period judge it any more? *Evidence:* the windows in the frozen protocol (C).
+2. In fold 1, a match played on 27 February becomes available on 1 March. May it train the model that must be ready at 23:59:59 UTC on 28 February? Which function enforces the answer? *Evidence:* `mature_indices` and the fold membership file.
+3. Swap the two players: the probabilities should sum to 1, and equal ratings should give 0.5. Which test checks this for every model, and which model features would break it? *Evidence:* the symmetry test on every rung (C).
+
+**L5 Model selection and tracking**
+1. Calibrated Elo beats Elo by a small margin over three folds. Which paired interval would make you keep Elo anyway, and why doesn't the spread of losses between folds answer the question? *Evidence:* paired per-fold differences with weekly block intervals (C).
+2. The models are fitted without a penalty (decision 3). On the natural scale z = gap / 400, what does C = 0.01 assume about the Elo slope, and when would a grid or Bayesian search be worth its cost? *Evidence:* the per-fold C grid (C).
+3. A colleague has only the MLflow run ID. What must the run record for them to refit the model and get the same F01 probability? *Evidence:* the selection run's fingerprints, dependency versions and parameters; golden predictions (D).
+
+**L6 Holdout judgment**
+1. The review scored new models on the 2021 final period after the course had opened it. What did that cost, and what does the protocol commit prove about the 2022 holdout? *Evidence:* git history shows the protocol commit before the first holdout score (C).
+2. The current candidate is worse than Elo in 7 of 9 weeks, and the weekly bootstrap interval for its extra loss is [+0.00019, +0.00547]. What can you conclude, and how far can you trust an interval built from nine blocks? *Evidence:* the weekly bootstrap next to a cluster-robust t interval (C).
+3. The redesigned model ties with Elo on 2022. What goes in the lesson? When is non-inferiority the right test instead of superiority, and when must its margin be fixed? *Evidence:* the rule in the frozen protocol (C); decision 6 (E).
+
+**L7 Artifacts, packaging and registry**
+1. The served model's SHA-256 matches its record. What does that prove, and what doesn't it prove about where the model came from? *Evidence:* model metadata with digests and run IDs (D); signing or attestations if section 5 adopts them.
+2. The legacy wheel shipped a fitted model as package data. Why should a registry carry models instead of the wheel? *Evidence:* a wheel without data files (B); the `champion` alias in the MLflow registry.
+3. After a scikit-learn upgrade, the model still loads. How do you tell whether it still behaves the same? *Evidence:* recorded dependency versions and golden predictions (D).
+
+**L8 Serving**
+1. An `async def` handler calls `model.predict` directly. What happens to a health probe that arrives during a burst of forecasts, and what are two fixes? *Evidence:* the blocking lab, with the real workload added (F).
+2. Throughput barely rises from four to eight threads. What limits it, and what do you measure before adding worker processes? *Evidence:* the thread-count measurement in the same lab (F).
+3. The container must forecast tomorrow's match, 1756 v 6538. Which model and rating snapshot does it load, how does the reply show their versions, and when should `/readyz` fail? *Evidence:* snapshot loading, the reply fields and the readiness tests (D).
+
+**L9 Observability**
+1. A forecast took two seconds. Starting from its request ID, which log line, metric and trace span locate the slow step? *Evidence:* request IDs in logs and traces; latency histograms.
+2. Which of these may label a metric: surface, model version, player ID, request ID? Where does the rest go? *Evidence:* `acebet_forecast_surface_total`, labelled by surface only.
+3. After a deployment, readiness fails while liveness passes. What does each probe check, and what should the platform do in each case? *Evidence:* `/healthz` and `/readyz` in `app/historical.py`.
+
+**L10 Model monitoring**
+1. On 15 October, only some of September's forecasts have outcomes. Why can't you score September yet, and why must a missing outcome never count as a loss? *Evidence:* `quality_report` scores the outcomes available at its report time and reports label coverage.
+2. The rating-gap distribution moves away from the reference while log loss on mature cohorts holds. Is that drift, degradation or both, and what do you do next? *Evidence:* the reference profile and the drift fields (E).
+3. Which signal triggers an investigation, which a retraining through the gate, and which a rollback? *Evidence:* the monitoring table, each row tied to a named metric or report field (E).
+
+**L11 Automation and safe release**
+1. A candidate beats Elo but loses to the champion on fixtures after both training cutoffs. What does the gate decide, and why isn't beating Elo enough? *Evidence:* the two-part gate and its refusal test (E).
+2. The champion changes between review and promotion. Why must the approval lapse, and what does it bind to? *Evidence:* the approval record and its refusal test (E).
+3. When would you choose shadow scoring over a canary or a blue-green release here, and what does a rollback restore: the model, the snapshot or the image? *Evidence:* shadow scoring (E), the rollback tests and the two pipelines (F).
+
+**L12 Transfer**
+1. A parcel operator forecasts late delivery at booking. What are the prediction time, the label and its delay, and which scans may the depot feature use? *Evidence:* the M10 starter and its data dictionary.
+2. The starter's depot feature has a timing defect. Which scans can it see that the operator couldn't, and which checker probe exposes it? *Evidence:* `m10_check.py`.
+3. After the repair, the candidate's paired loss is close to the baseline's and some labels are still pending. Do you deploy it? Which AceBet rule decides, and what would you monitor first? *Evidence:* the paired difference in the report; the worked solution.
+
 ## 7. Open decisions
 
-| # | Decision | Default | Needed by |
+| # | Decision | Default or settled answer | Needed by |
 |---|---|---|---|
-| 1 | Does the source publish 2022 results under terms that allow a pinned extract? | Check the source. Without it, the redesign is retrospective | C |
-| 2 | Deployment scenario | With 2022 data: launch with ratings from 2021. Without it: a cold-start simulation, reported by rating maturity | C |
-| 3 | Penalty | None; the C grid only as a sensitivity analysis | C |
+| 1 | Does the source publish 2022 results under terms that allow a pinned extract? | **Settled 2026-12-07: yes.** The source publishes one CSV per season from 2021 to 2026 under CC BY 4.0, which allows redistribution with a credit link. The 2022 file has the same 19 columns. The course's selection (ATP Main tour and Masters, rounds 4–12) gives 2,220 rows in 39 non-empty weeks before the exclusions. The files are regenerated nightly, so C pins an extract | C |
+| 2 | Deployment scenario | **Settled 2026-12-07:** launch on 2022-01-01 with ratings from 2021. 2021 warms up the ratings and develops the model, which is frozen at launch. The 2022 extract is the holdout, scored once | C |
+| 3 | Penalty | **Settled 2026-12-07:** none. The C grid is reported per fold as a sensitivity analysis only | C |
 | 4 | Optuna's role | An optional extension. Remove it from the `mlops` group if the main path stops using it | C |
 | 5 | Cold-start rule | Starting rating, flagged and counted | D |
 | 6 | Rule against the champion | Non-inferiority within a margin fixed in advance. The superiority test against Elo stays | E |
@@ -405,7 +469,7 @@ These tools are named last, one or two per lesson:
 
 | Risk | Mitigation |
 |---|---|
-| No 2022 data | Use the retrospective path in C. The spent holdout becomes L6's example of how a holdout gets used up |
+| The 2022 extract turns out unusable (decision 1 found it published) | Use the retrospective path in C. The spent holdout becomes L6's example of how a holdout gets used up |
 | The redesigned model still doesn't beat Elo | Write L5 and L6 after the holdout is opened. A model that fails the gate is a valid result |
 | Lessons on `main` lag behind the code during C–F | Learners follow release 0.5.0, and the README on `main` says so |
 | Scope creep | Section 2's no-new-infrastructure rule. Anything else goes on a later list |
@@ -458,7 +522,7 @@ Measured on 2026-12-06 and 2026-12-07, on a clean clone of `a3c598f` with Python
 
 | Item | Value |
 |---|---|
-| Lesson M1 | 2,091 rows in, 1,856 kept and 235 excluded. Excluded: 165 unfinished set patterns, 37 empty scores, 22 one-set scores, 5 malformed tokens, 3 four-set scores and 3 scores that disagree with the winner. Content hash `2336bd8a…` |
+| Lesson M1 | 2,091 rows in, 1,856 kept and 235 excluded. Excluded: 165 unfinished set patterns, 37 empty scores, 22 one-set scores, 5 malformed tokens, 3 four-set scores and 3 scores that disagree with the winner†. Content hash `2336bd8a…` |
 | Lesson M3, mean development log loss | prevalence 0.69381, Elo 0.67036, untuned logistic 0.68092 |
 | Lesson M4a | C = 0.016563962 |
 | Lesson M4c (2021-09-01 to 2021-11-21: 369 matches, 9 non-empty weeks) | Elo 0.62609, tuned 0.62949. Candidate minus Elo: +0.00340, weekly bootstrap [+0.00019, +0.00547] |
