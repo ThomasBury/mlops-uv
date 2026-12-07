@@ -4,7 +4,7 @@ Execution record for [PLAN.md](PLAN.md). The plan holds the approved requirement
 
 ## A — Outline and decisions
 
-Status: ready-for-review
+Status: blocked: the independent review hasn't run (see review rounds)
 Risk: low (set by the maintainer, 2026-12-07)
 Depends on: none
 PR unit: A
@@ -19,6 +19,10 @@ PR unit: A
   - Base `a3c598f`:
     - `just lint` → 0; `just format-check` → 0; `just typecheck` → 0.
     - `just coverage` → 0: 469 passed in 332 s; 91.58% total; 100% on the four gated files.
+  - Head `7729d7f`, the same four checks:
+    - all four → 0;
+    - coverage: 469 passed in 389 s, with the same totals.
+    - The branch changes only Markdown files, and its diff adds no skips, xfails, `noqa`, `type: ignore` or relaxed thresholds.
   - Fresh clone of the GitHub repository, then the branch fetched without tags:
     - The course README's clone block → 0. The clone has no `course-v1-*` tags.
     - M0, all three blocks:
@@ -35,8 +39,10 @@ PR unit: A
     - `git bundle verify` → 0; a restore into an empty repository reproduced all 14 refs and objects.
     - `git tag -l 'course-v1-*'` is empty after `git tag -d`.
 - **Pre-existing failures:** none.
-- **Review rounds:** pending.
-- **Findings and dispositions:** pending.
+- **Review rounds:**
+  - Round 1, at `7729d7f`: Codex 0.174.0 (`codex exec -s read-only -c model_reasoning_effort=medium`) exited 1 after 27 s without reviewing. Its log says "You've hit your usage limit … try again at Dec 10th, 2026 9:50 AM."
+  - No review has run, and no paid credits were used.
+- **Findings and dispositions:** none yet; the review hasn't run.
 - **Deviations for the maintainer to approve:**
   - The root `README.md` no longer promises "practice checkpoints". It's outside the files milestone A lists, but the phrase advertised the deleted tags.
   - The outline adds one requirement to milestone C: the preparation report counts exclusions by reason, because L1 quotes the breakdown. Appendix B.1 now marks that breakdown †, since it came from a review script.
@@ -50,4 +56,8 @@ PR unit: A
   - M4b and M4c lost only sentences, so their commands weren't rerun.
 - **Environment note:** the user quota on `/tmp` was full, so the checks ran with `TMPDIR` under `~/.cache`.
 - **Commits / PR:** `8c81700`, `7ef1383`, `2cba6da` and this record. The PR isn't opened: that needs the maintainer.
-- **Next action:** an independent review of the branch, then the maintainer's PR review.
+- **Next action:** the maintainer chooses one:
+  - rerun the Codex review after 2026-12-10 09:50, with the same brief and base `8c81700`;
+  - or approve a review by a fresh, read-only Claude session, recorded here as a same-provider review.
+
+  Then adjudicate the findings, and the maintainer reviews the PR.
