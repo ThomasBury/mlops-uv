@@ -4,14 +4,14 @@ Execution record for [PLAN.md](PLAN.md). The plan holds the approved requirement
 
 ## A — Outline and decisions
 
-Status: blocked: Codex can't review until its usage limit resets (see review rounds)
+Status: ready-for-review: the maintainer approved merging without the Codex review on 2026-12-08 (see deviations)
 Risk: low (set by the maintainer, 2026-12-07)
 Depends on: none
 PR unit: A
 
 - **Base SHA / branch:** `main` at `a3c598f`; branch `docs/plan-milestone-a`. The first commit, `8c81700`, adds the approved plan; the milestone's work follows it.
 - **Acceptance tests:** none; the low tier doesn't freeze acceptance tests.
-- **Host and reviewer:** Claude Opus 5.5 hosts, at the session's max effort (the tier needs only the default). Reviewers: the Codex CLI, read-only at medium effort (round 1); Codex on GitHub and CodeRabbit (round 2).
+- **Host and reviewer:** Claude Opus 5.5 hosts, at the session's max effort (the tier needs only the default). Reviewers: the Codex CLI, read-only at medium effort (round 1); Codex on GitHub and CodeRabbit (rounds 2–4). Codex never reviewed: every request hit its usage limit.
 - **Decisions settled (plan section 7):**
   - Decision 1 was answered from the source page on 2026-12-07: one CSV per season, 2021–2026, under CC BY 4.0. The 2022 file has the same 19 columns, and the course's selection gives 2,220 rows in 39 non-empty weeks.
   - The maintainer chose the defaults for decision 2 (launch on 2022-01-01 with ratings from 2021; 2022 as the holdout) and decision 3 (no penalty).
@@ -28,6 +28,7 @@ PR unit: A
     - the same four checks → 0; 469 passed; the tracked files are unchanged afterwards.
     - CI on the pull request: all six checks pass (Python 3.10 and 3.11, Python 3.12 static checks and full suite, Docker build and authenticated smoke, the forecast replay, CodeRabbit).
   - Head `36e0480`: the same four checks → 0, 469 passed, tracked files unchanged; CI: all six pass.
+  - Head `0a0f6db`: the same four checks → 0, 469 passed, tracked files unchanged; CI: all six pass.
   - Fresh clone of the GitHub repository, then the branch fetched without tags:
     - The course README's clone block → 0. The clone has no `course-v1-*` tags.
     - M0, all three blocks:
@@ -52,6 +53,9 @@ PR unit: A
   - Round 3, at `36e0480`, the fixes:
     - Codex on GitHub hit the same usage limit.
     - CodeRabbit resolved findings 2 and 4. It left the threads for findings 1 and 3 open but outdated, and found one major issue (finding 5).
+  - Round 4, at `0a0f6db`, the fix for finding 5:
+    - Codex on GitHub hit the same usage limit, and a retry of the Codex CLI review on 2026-12-08 failed with the same message.
+    - CodeRabbit generated no actionable comments and rated the merge risk minimal. All five threads are resolved.
 - **Findings and dispositions** (CodeRabbit; line numbers as of the reviewed commit; all confirmed and fixed in PLAN.md):
   1. B, `docker-smoke` (line 106): keeping the `/app`-contents check would fail the forecast image. The check requires `/app` to hold only `.venv` (`justfile:383`), and the image adds `/app/forecast` (`Dockerfile:54`). The plan now expects both entries.
   2. E, minimum bar (line 251): "the holdout" doesn't say which fixtures a later candidate is scored on. Read as C's holdout, it would score a candidate trained through 2022 on its own training data, and the holdout is spent after one use. The bar now uses fixtures after the candidate's own training cutoff.
@@ -66,6 +70,7 @@ PR unit: A
   - The outline adds one requirement to milestone C: the preparation report counts exclusions by reason, because L1 quotes the breakdown. Appendix B.1 now marks that breakdown †, since it came from a review script.
   - Appendix B.2 now names the test set behind its count of 474. No requirement changes.
   - The five review fixes change requirements of milestones B, E and G (see findings).
+  - No other-provider review: Codex's usage limit runs until 2026-12-10, and the maintainer approved merging on CodeRabbit's review alone (2026-12-08).
 - **Course tags:**
   - The 14 tags are backed up in `../mlops-uv-course-v1-tags.bundle`, next to the clone: 9,950,758 bytes, SHA-256 `ba870c5b895aaf01360350b1e82cfb5668a8ecb719d58e385775467abad0cae6`.
   - Restore them with `git fetch ../mlops-uv-course-v1-tags.bundle 'refs/tags/course-v1-*:refs/tags/course-v1-*'`.
@@ -75,8 +80,5 @@ PR unit: A
   - Nothing yet stops a lesson from citing a ref that doesn't exist. Milestone G's fresh-clone job will.
   - M4b and M4c lost only sentences, so their commands weren't rerun.
 - **Environment note:** the user quota on `/tmp` was full, so the checks ran with `TMPDIR` under `~/.cache`.
-- **Commits / PR:** `8c81700`, `7ef1383`, `2cba6da` and the commits of this record, in a pull request from `docs/plan-milestone-a` to `main`. No version bump: release 0.5.0 ships once A and B are both merged (plan, section 3).
-- **Next action:**
-  - CodeRabbit reviews the fix for finding 5.
-  - Once Codex's usage limit resets, request `@codex review` with the head SHA, and adjudicate its findings here.
-  - Then the maintainer reviews and merges.
+- **Commits / PR:** `8c81700`, `7ef1383`, `2cba6da` and the commits of this record, in pull request #52 from `docs/plan-milestone-a` to `main`. No version bump: release 0.5.0 ships once A and B are both merged (plan, section 3).
+- **Next action:** merge pull request #52, then start milestone B.
