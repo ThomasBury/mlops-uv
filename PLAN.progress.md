@@ -23,10 +23,11 @@ PR unit: A
     - all four → 0;
     - coverage: 469 passed in 389 s, with the same totals.
     - The branch changes only Markdown files, and its diff adds no skips, xfails, `noqa`, `type: ignore` or relaxed thresholds. No test reads the edited lessons or READMEs.
-    - Later commits change only this file and PLAN.md's text: one row of Appendix B.2 and the four review fixes below.
+    - Later commits change only this file and PLAN.md's text: one row of Appendix B.2 and the five review fixes below.
   - Head `d8fe1bc`:
     - the same four checks → 0; 469 passed; the tracked files are unchanged afterwards.
     - CI on the pull request: all six checks pass (Python 3.10 and 3.11, Python 3.12 static checks and full suite, Docker build and authenticated smoke, the forecast replay, CodeRabbit).
+  - Head `36e0480`: the same four checks → 0, 469 passed, tracked files unchanged; CI: all six pass.
   - Fresh clone of the GitHub repository, then the branch fetched without tags:
     - The course README's clone block → 0. The clone has no `course-v1-*` tags.
     - M0, all three blocks:
@@ -48,16 +49,23 @@ PR unit: A
   - Round 2, at `d8fe1bc`: the maintainer ran `/oss-pr` on 2026-12-07, which authorizes the push and the pull request, so the review moved there.
     - Codex on GitHub answered both the automatic review and `@codex review` with "You have reached your Codex usage limits for code reviews." It didn't review. No credits were added.
     - CodeRabbit reviewed all 11 files and found four minor issues, all in PLAN.md's requirements for later milestones.
-- **Findings and dispositions** (round 2, CodeRabbit; all four confirmed and fixed in PLAN.md):
+  - Round 3, at `36e0480`, the fixes:
+    - Codex on GitHub hit the same usage limit.
+    - CodeRabbit resolved findings 2 and 4. It left the threads for findings 1 and 3 open but outdated, and found one major issue (finding 5).
+- **Findings and dispositions** (CodeRabbit; line numbers as of the reviewed commit; all confirmed and fixed in PLAN.md):
   1. B, `docker-smoke` (line 106): keeping the `/app`-contents check would fail the forecast image. The check requires `/app` to hold only `.venv` (`justfile:383`), and the image adds `/app/forecast` (`Dockerfile:54`). The plan now expects both entries.
   2. E, minimum bar (line 251): "the holdout" doesn't say which fixtures a later candidate is scored on. Read as C's holdout, it would score a candidate trained through 2022 on its own training data, and the holdout is spent after one use. The bar now uses fixtures after the candidate's own training cutoff.
   3. E, binding the approval (line 254): re-reading the alias and then moving it leaves a window, so two promotions approved against the same champion could both pass. That breaks goal 2. `promote` now holds a lock from the re-read to the move, and the done-when criteria refuse the second of two such promotions.
   4. G, pilot thresholds (lines 347–348): "two of three" says nothing about a pilot of two, which the plan allows. The thresholds now read "at least two learners (both, in a pilot of two)".
+  5. E, first champion (line 251 at `36e0480`; major): nothing defines the course registry's first champion.
+     - C's ladder includes Elo, and its selection rule keeps the simpler model, so C can select Elo; the risk table also accepts a model that fails the gate.
+     - Today the prerequisite builder seeds the champion through a synthetic approval (`course/build_prerequisites.py:73-78`, `course/m9_rehearsal.py:55`), which E's task 3 forbids.
+     - Fix: Elo is the first champion by rule. The builder seeds it, and E's done-when criteria check that. If no candidate passes, Elo stays champion.
 - **Deviations for the maintainer to approve:**
   - The root `README.md` no longer promises "practice checkpoints". It's outside the files milestone A lists, but the phrase advertised the deleted tags.
   - The outline adds one requirement to milestone C: the preparation report counts exclusions by reason, because L1 quotes the breakdown. Appendix B.1 now marks that breakdown †, since it came from a review script.
   - Appendix B.2 now names the test set behind its count of 474. No requirement changes.
-  - The four review fixes change requirements of milestones B, E and G (see findings).
+  - The five review fixes change requirements of milestones B, E and G (see findings).
 - **Course tags:**
   - The 14 tags are backed up in `../mlops-uv-course-v1-tags.bundle`, next to the clone: 9,950,758 bytes, SHA-256 `ba870c5b895aaf01360350b1e82cfb5668a8ecb719d58e385775467abad0cae6`.
   - Restore them with `git fetch ../mlops-uv-course-v1-tags.bundle 'refs/tags/course-v1-*:refs/tags/course-v1-*'`.
@@ -69,6 +77,6 @@ PR unit: A
 - **Environment note:** the user quota on `/tmp` was full, so the checks ran with `TMPDIR` under `~/.cache`.
 - **Commits / PR:** `8c81700`, `7ef1383`, `2cba6da` and the commits of this record, in a pull request from `docs/plan-milestone-a` to `main`. No version bump: release 0.5.0 ships once A and B are both merged (plan, section 3).
 - **Next action:**
-  - CodeRabbit reviews the fixes.
+  - CodeRabbit reviews the fix for finding 5.
   - Once Codex's usage limit resets, request `@codex review` with the head SHA, and adjudicate its findings here.
   - Then the maintainer reviews and merges.

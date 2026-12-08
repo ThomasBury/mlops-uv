@@ -251,6 +251,7 @@ Tasks:
    - *Minimum bar:* the candidate beats Elo on fixtures after its own training cutoff: C's holdout for the first model, and the incumbent check's fixtures for each later candidate. Today's `promotion_check` makes this comparison.
    - *Incumbent check:* candidate and champion are scored on the same fixtures, all after both training cutoffs.
    - *Alternative, shadow traffic:* the champion answers, and the candidate scores the same requests. They're compared once the outcomes mature.
+   - *First champion:* Elo, registered as a model with no fitted parameters. It's the minimum bar's reference, so this rule promotes it without a review. The prerequisite builder seeds the course registry this way, instead of with a synthetic approval (`course/build_prerequisites.py:73-78`). If C's selected model is Elo or fails the minimum bar, Elo stays champion. The release lessons then show a refusal, and the isolated rehearsal shows a promotion.
 2. **Bind the approval** to the candidate version, the champion version, the hash of the fixture set and the rule. `promote` holds a lock from re-reading the alias to moving it, and refuses if the champion changed after the review. Without the lock, two promotions approved against the same champion could both pass the check.
 3. **Isolate synthetic rehearsals:** they write to their own registry and mark their approvals as synthetic. Promoting one into the course registry fails.
 4. **Save a reference profile** with the model: quantiles of z and of the probability, the surface mix and the cold-start rate. Use the bins of the existing Prometheus histograms.
@@ -276,6 +277,7 @@ Tasks:
   - a candidate that beats Elo but loses to the champion is rejected;
   - a champion change between review and promotion invalidates the approval, so of two promotions approved against the same champion, only the first succeeds;
   - a synthetic approval can't promote in the course registry.
+- The prerequisite builder seeds the course registry with Elo as its first champion, without a synthetic approval.
 - Every row of the table comes from a named metric or report field, and a test covers it.
 - The replay report computes every category, so the lesson can show drift without degradation from real output.
 
