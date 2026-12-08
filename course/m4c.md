@@ -6,8 +6,6 @@ Optuna picked the setting that scored best on the three development folds. You r
 
 Continue from the same shell with `results`, `bundle`, `m4`, and `python4` set. The bundle path should point to `$m4/recovered`. Use the CLI entry point inside a guard that raises if the evaluation calls fit.
 
-If you are following the versioned checkpoints, run `git switch --detach course-v1-m4c` in your clean course checkout. Use the candidate produced by `course-v1-m4b`.
-
 ```bash
 "${python4[@]}" - "$results" "$bundle" <<'PY'
 import sys

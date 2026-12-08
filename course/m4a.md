@@ -8,8 +8,6 @@ Use positive log loss as the objective and minimize the mean of the three fold l
 
 Use Bash, uv, and Python 3.12 from the repository root. If you have M3's canonical Parquet and comparison directory, keep `results` and set `comparison="$work/comparison"`. For direct entry, rebuild them from the pinned snapshot.
 
-If you are following the versioned checkpoints, switch your clean course checkout to `course-v1-m4a` with `git switch --detach course-v1-m4a`. Keep the M3 outputs outside that checkout.
-
 ```bash
 m4="$(mktemp -d)"
 python4=(uv run --locked --python 3.12 --group mlops python)
